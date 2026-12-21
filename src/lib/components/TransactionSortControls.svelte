@@ -1,13 +1,20 @@
 <script lang="ts">
     import type { TransactionFilterState } from '$lib/types/filters';
     import type { Category } from '$lib/types';
+    import { formatBankName } from '$lib/utils';
     import { createEventDispatcher } from 'svelte';
     import CategoryFilterModal from './CategoryFilterModal.svelte';
     import SearchModal from './SearchModal.svelte';
 
-    const { filters, categories } = $props<{ 
+    type BankOption = {
+        id: number;
+        name: string;
+    };
+
+    const { filters, categories, banks = [] } = $props<{ 
         filters: TransactionFilterState,
-        categories: Category[]
+        categories: Category[],
+        banks?: BankOption[]
     }>();
 
     let isCategoryModalOpen = $state(false);
@@ -18,6 +25,7 @@
         typeChange: { type: 'all' | 'income' | 'expense' };
         categoryChange: { selected: string[], isNegative: boolean };
         searchChange: { searchTerm: string };
+        bankChange: { selected: string[] };
     }>();
 
     function handleSort(column: TransactionFilterState['sort']['column']) {
@@ -108,9 +116,26 @@
         }
         return '🔍 Search';
     }
+
+    function isBankSelected(bankId: number) {
+        return filters.banks.selected.includes(bankId.toString());
+    }
+
+    function selectAllBanks() {
+        if (filters.banks.selected.length === 0) return;
+        dispatch('bankChange', { selected: [] });
+    }
+
+    function toggleBank(bankId: number) {
+        const id = bankId.toString();
+        const selected = isBankSelected(bankId)
+            ? filters.banks.selected.filter((bankIdValue) => bankIdValue !== id)
+            : [...filters.banks.selected, id];
+        dispatch('bankChange', { selected });
+    }
 </script>
 
-<div class="bg-white border border-gray-200 rounded-xl shadow-sm dark:bg-slate-900 dark:border-gray-700">
+<div class="bg-white border border-gray-200 rounded-xl shadow-sm dark:bg-slate-900 dark:border-gray-700 overflow-hidden">
     <div class="flex items-stretch divide-x divide-gray-200 dark:divide-gray-700">
         <button 
             type="button"
@@ -185,6 +210,41 @@
             {/if}
         </button>
     </div>
+
+    {#if banks.length > 0}
+        <div class="flex items-stretch divide-x divide-gray-200 border-t border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+            <button
+                type="button"
+                class="flex-1 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 text-xs font-medium text-center"
+                class:bg-emerald-50={filters.banks.selected.length === 0}
+                class:text-emerald-700={filters.banks.selected.length === 0}
+                class:dark:bg-emerald-900={filters.banks.selected.length === 0}
+                class:dark:bg-opacity-20={filters.banks.selected.length === 0}
+                class:dark:text-emerald-400={filters.banks.selected.length === 0}
+                class:text-gray-700={filters.banks.selected.length > 0}
+                class:dark:text-gray-300={filters.banks.selected.length > 0}
+                onclick={selectAllBanks}
+            >
+                🏦 All banks
+            </button>
+            {#each banks as bank}
+                <button
+                    type="button"
+                    class="flex-1 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 text-xs font-medium text-center"
+                    class:bg-emerald-50={isBankSelected(bank.id)}
+                    class:text-emerald-700={isBankSelected(bank.id)}
+                    class:dark:bg-emerald-900={isBankSelected(bank.id)}
+                    class:dark:bg-opacity-20={isBankSelected(bank.id)}
+                    class:dark:text-emerald-400={isBankSelected(bank.id)}
+                    class:text-gray-700={!isBankSelected(bank.id)}
+                    class:dark:text-gray-300={!isBankSelected(bank.id)}
+                    onclick={() => toggleBank(bank.id)}
+                >
+                    {formatBankName(bank.name)}
+                </button>
+            {/each}
+        </div>
+    {/if}
 </div> 
 
 <CategoryFilterModal 
@@ -201,4 +261,4 @@
     searchTerm={filters.searchTerm}
     on:close={handleSearchModalClose}
     on:apply={handleSearchChange}
-/> 
+/>

@@ -17,6 +17,9 @@ export type TransactionFilterState = {
         value: string;
         isNegative: boolean;
     };
+    banks: {
+        selected: string[];
+    };
     sort: {
         column: 'date' | 'amount' | 'description' | null;
         direction: 'asc' | 'desc';
@@ -69,6 +72,9 @@ export const DEFAULT_FILTER_STATE: TransactionFilterState = {
     search: {
         value: '',
         isNegative: false
+    },
+    banks: {
+        selected: []
     },
     sort: {
         column: 'date',

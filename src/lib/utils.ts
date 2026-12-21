@@ -7,6 +7,15 @@ export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
 }
 
+export function formatBankName(name: string): string {
+	const normalized = name.trim().toLowerCase();
+	if (normalized === 'bbva') return 'BBVA';
+	if (normalized === 'ruralvia') return 'Ruralvia';
+	if (normalized === 'caixabank' || normalized === 'caixa') return 'CaixaBank';
+	if (normalized === 'santander') return 'Santander';
+	return name.trim();
+}
+
 type FlyAndScaleParams = {
 	y?: number;
 	x?: number;

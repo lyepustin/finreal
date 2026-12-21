@@ -1,12 +1,19 @@
+-- Desired function definitions after the bank-filter cutover.
+-- Do not run this file in production. Use:
+--   add_bank_filter_1_create.sql
+--   add_bank_filter_2_cutover.sql
+
 -- Drop existing function if it exists
-DROP FUNCTION IF EXISTS get_category_totals;
+DROP FUNCTION IF EXISTS get_category_totals(DATE, DATE, TEXT, TEXT);
+DROP FUNCTION IF EXISTS get_category_totals(DATE, DATE, TEXT, TEXT, INTEGER[]);
 
 -- Create new function
 CREATE OR REPLACE FUNCTION get_category_totals(
     date_from DATE DEFAULT NULL,
     date_to DATE DEFAULT NULL,
     type_filter TEXT DEFAULT 'all',
-    search_term TEXT DEFAULT NULL
+    search_term TEXT DEFAULT NULL,
+    bank_ids INTEGER[] DEFAULT NULL
 )
 RETURNS TABLE (
     category_id INTEGER,
@@ -23,6 +30,7 @@ BEGIN
             t.user_description,
             t.operation_date
         FROM transactions t
+        INNER JOIN accounts a ON a.id = t.account_id
         WHERE 
             -- Date range filter
             (date_from IS NULL OR t.operation_date >= date_from) AND
@@ -32,7 +40,8 @@ BEGIN
                 search_term IS NULL OR
                 LOWER(t.description) ILIKE LOWER('%' || search_term || '%') OR
                 LOWER(COALESCE(t.user_description, '')) ILIKE LOWER('%' || search_term || '%')
-            )
+            ) AND
+            (bank_ids IS NULL OR a.bank_id = ANY(bank_ids))
     ),
     filtered_transactions AS (
         SELECT 
@@ -94,4 +103,4 @@ BEGIN
     GROUP BY ct.category_id, ct.category_name, ct.total_amount
     ORDER BY ABS(ct.total_amount) DESC;
 END;
-$$ LANGUAGE plpgsql; 
+$$ LANGUAGE plpgsql;

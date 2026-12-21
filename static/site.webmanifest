@@ -3,6 +3,7 @@
   "short_name": "Finreal",
   "description": "Personal finance management made simple",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#2563eb",
@@ -18,4 +19,4 @@
       "type": "image/png"
     }
   ]
-} 
+}

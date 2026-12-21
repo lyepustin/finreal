@@ -1,5 +1,11 @@
+-- Desired function definitions after the bank-filter cutover.
+-- Do not run this file in production. Use:
+--   add_bank_filter_1_create.sql
+--   add_bank_filter_2_cutover.sql
+
 -- Drop existing function if it exists
-DROP FUNCTION IF EXISTS get_transactions_totals;
+DROP FUNCTION IF EXISTS get_transactions_totals(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT);
+DROP FUNCTION IF EXISTS get_transactions_totals(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT, INTEGER[]);
 
 -- Create new function
 CREATE OR REPLACE FUNCTION get_transactions_totals(
@@ -8,7 +14,8 @@ CREATE OR REPLACE FUNCTION get_transactions_totals(
     type_filter TEXT DEFAULT 'all',
     category_ids INTEGER[] DEFAULT NULL,
     is_negative BOOLEAN DEFAULT FALSE,
-    search_term TEXT DEFAULT NULL
+    search_term TEXT DEFAULT NULL,
+    bank_ids INTEGER[] DEFAULT NULL
 )
 RETURNS TABLE (
     total_income NUMERIC,
@@ -17,8 +24,8 @@ RETURNS TABLE (
 ) AS $$
 BEGIN
     -- Log input parameters
-    RAISE NOTICE 'Input parameters: date_from=%, date_to=%, type_filter=%, category_ids=%, is_negative=%, search_term=%',
-        date_from, date_to, type_filter, category_ids, is_negative, search_term;
+    RAISE NOTICE 'Input parameters: date_from=%, date_to=%, type_filter=%, category_ids=%, is_negative=%, search_term=%, bank_ids=%',
+        date_from, date_to, type_filter, category_ids, is_negative, search_term, bank_ids;
 
     RETURN QUERY
     WITH base_transactions AS (
@@ -28,6 +35,7 @@ BEGIN
             t.user_description,
             t.operation_date
         FROM transactions t
+        INNER JOIN accounts a ON a.id = t.account_id
         WHERE 
             -- Date range filter
             (date_from IS NULL OR t.operation_date >= date_from) AND
@@ -37,7 +45,8 @@ BEGIN
                 search_term IS NULL OR
                 LOWER(t.description) ILIKE LOWER('%' || search_term || '%') OR
                 LOWER(COALESCE(t.user_description, '')) ILIKE LOWER('%' || search_term || '%')
-            )
+            ) AND
+            (bank_ids IS NULL OR a.bank_id = ANY(bank_ids))
     ),
     filtered_transactions AS (
         SELECT 
@@ -66,4 +75,4 @@ BEGIN
         COALESCE(SUM(amount), 0)::NUMERIC(20,2) as net_amount
     FROM filtered_transactions;
 END;
-$$ LANGUAGE plpgsql; 
+$$ LANGUAGE plpgsql;

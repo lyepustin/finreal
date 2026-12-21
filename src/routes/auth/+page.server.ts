@@ -1,6 +1,7 @@
 import { redirect, fail } from '@sveltejs/kit'
 
 import type { Actions } from './$types'
+import { safeRedirectPath } from '$lib/utils/redirect'
 
 export const actions: Actions = {
   signup: async ({ request, locals: { supabase } }) => {
@@ -21,10 +22,13 @@ export const actions: Actions = {
       message: 'Please check your email for a confirmation link.'
     }
   },
-  login: async ({ request, locals: { supabase } }) => {
+  login: async ({ request, url, locals: { supabase } }) => {
     const formData = await request.formData()
     const email = formData.get('email') as string
     const password = formData.get('password') as string
+    const redirectTo = safeRedirectPath(
+      (formData.get('redirectTo') as string) || url.searchParams.get('redirectTo')
+    )
 
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
@@ -34,6 +38,6 @@ export const actions: Actions = {
       })
     }
 
-    throw redirect(303, '/')
+    throw redirect(303, redirectTo)
   },
 }

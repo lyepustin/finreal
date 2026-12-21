@@ -71,6 +71,7 @@
     let isEditModalOpen = $state(false);
     let selectedTransaction = $state<Transaction | null>(null);
     let categories = $state<Category[]>([]);
+    let banks = $state<Array<{ id: number; name: string }>>([]);
 
     // Add error toast state
     let toastMessage = $state<{ type: 'success' | 'error', text: string } | null>(null);
@@ -99,6 +100,13 @@
                 url.searchParams.set('categoriesNegative', 'true');
                 history.replaceState(null, '', url);
             }
+
+            // A notification deep link may include category without categories[].
+            if (url.searchParams.has('category') && !url.searchParams.has('categories[]')) {
+                url.searchParams.append('categories[]', url.searchParams.get('category') || '');
+                url.searchParams.set('categoriesNegative', 'false');
+                history.replaceState(null, '', url);
+            }
             
             // Update state based on URL parameters (one time)
             const params = {
@@ -113,7 +121,8 @@
                 page: parseInt(url.searchParams.get('page') || '1'),
                 // Get category filters (will now include defaults if none were in URL)
                 categories: url.searchParams.getAll('categories[]'),
-                categoriesNegative: url.searchParams.get('categoriesNegative') === 'true'
+                categoriesNegative: url.searchParams.get('categoriesNegative') === 'true',
+                banks: url.searchParams.getAll('banks[]')
             };
 
             // Update local state without triggering effects
@@ -122,10 +131,10 @@
             // Only show categories view if no specific category is selected for viewing
             showingCategories = !params.categoryId;
             
-            if (params.categoryId && params.categoryName) {
+            if (params.categoryId) {
                 selectedCategory = {
                     id: parseInt(params.categoryId),
-                    name: params.categoryName
+                    name: params.categoryName || ''
                 };
             }
 
@@ -141,6 +150,9 @@
                     selected: params.categories,
                     isNegative: params.categoriesNegative
                 },
+                banks: {
+                    selected: params.banks
+                },
                 sort: {
                     column: params.sortColumn as any,
                     direction: params.sortDirection as 'asc' | 'desc'
@@ -148,11 +160,24 @@
                 searchTerm: params.searchTerm
             };
 
-            // Fetch categories first
-            const categoriesResponse = await fetch('/api/categories');
+            // Fetch categories and banks first
+            const [categoriesResponse, banksResponse] = await Promise.all([
+                fetch('/api/categories'),
+                fetch('/api/banks')
+            ]);
             const categoriesResult = await categoriesResponse.json();
             if (categoriesResult.categories) {
                 categories = categoriesResult.categories;
+                if (selectedCategory && !selectedCategory.name) {
+                    const match = categories.find((category) => category.id === selectedCategory?.id);
+                    if (match) {
+                        selectedCategory = { id: match.id, name: match.name };
+                    }
+                }
+            }
+            const banksResult = await banksResponse.json();
+            if (banksResult.banks) {
+                banks = banksResult.banks;
             }
 
             // Mark as initialized before fetching data
@@ -200,6 +225,8 @@
             searchParams.set('categories.isNegative', filters.categories.isNegative.toString());
         }
 
+        appendBankParams(searchParams);
+
         const response = await fetch(`/api/transactions/filtered?${searchParams.toString()}`);
         const result = await response.json();
         
@@ -236,6 +263,8 @@
                 searchParams.set('searchTerm', filters.searchTerm);
             }
 
+            appendBankParams(searchParams);
+
             const response = await fetch(`/api/transactions/totals?${searchParams.toString()}`);
             const result = await response.json();
             
@@ -258,6 +287,7 @@
             if (filters.dateRange.to) searchParams.set('dateTo', filters.dateRange.to);
             searchParams.set('type', filters.type.value);
             if (filters.searchTerm) searchParams.set('searchTerm', filters.searchTerm);
+            appendBankParams(searchParams);
 
             const response = await fetch(`/api/transactions/category-totals?${searchParams.toString()}`);
             const result = await response.json();
@@ -371,6 +401,25 @@
         submitFilters();
     }
 
+    function appendBankParams(searchParams: URLSearchParams) {
+        if (filters.banks.selected.length > 0) {
+            filters.banks.selected.forEach(bankId => {
+                searchParams.append('banks[]', bankId);
+            });
+        }
+    }
+
+    async function handleBankChange({ detail }: CustomEvent<{ selected: string[] }>) {
+        filters = {
+            ...filters,
+            banks: {
+                selected: detail.selected
+            }
+        };
+        currentPage = 1;
+        submitFilters();
+    }
+
     async function handleSearchChange({ detail }: CustomEvent<{ searchTerm: string }>) {
         filters = {
             ...filters,
@@ -426,6 +475,8 @@
                 });
                 searchParams.set('categoriesNegative', filters.categories.isNegative.toString());
             }
+
+            appendBankParams(searchParams);
             
             if (selectedCategory) {
                 searchParams.set('category', selectedCategory.id.toString());
@@ -465,6 +516,10 @@
         
         // Add search filter to count if it exists
         if (filters.searchTerm) {
+            totalFilters += 1;
+        }
+
+        if (filters.banks.selected.length > 0) {
             totalFilters += 1;
         }
         
@@ -665,10 +720,12 @@
                     <TransactionSortControls 
                         filters={filters}
                         categories={categories}
+                        banks={banks}
                         on:sortChange={handleSortChange}
                         on:typeChange={handleTypeChange}
                         on:categoryChange={handleCategoryChange}
                         on:searchChange={handleSearchChange}
+                        on:bankChange={handleBankChange}
                     />
                 </div>
             </div>

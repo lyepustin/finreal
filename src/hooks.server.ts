@@ -3,6 +3,7 @@ import { type Cookies, type Handle, redirect } from '@sveltejs/kit'
 import { sequence } from '@sveltejs/kit/hooks'
 
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public'
+import { safeRedirectPath } from '$lib/utils/redirect'
 
 function clearSupabaseCookies(cookies: Cookies) {
   cookies.getAll().forEach((cookie) => {
@@ -103,12 +104,14 @@ const authGuard: Handle = async ({ event, resolve }) => {
   const isApiRoute = event.url.pathname.startsWith('/api/')
   const isAuthRoute = event.url.pathname.startsWith('/auth/') || event.url.pathname === '/auth'
   const isSignOutRoute = event.url.pathname === '/auth/signout'
+  const isCronPushRoute = event.url.pathname === '/api/push/daily-uncategorized'
   const isStaticAsset = event.url.pathname.startsWith('/og-image.png') || 
                        event.url.pathname.startsWith('/favicon') ||
                        event.url.pathname.startsWith('/apple-touch-icon') ||
                        event.url.pathname.startsWith('/android-chrome') ||
                        event.url.pathname.startsWith('/site.webmanifest') ||
-                       event.url.pathname.startsWith('/safari-pinned-tab.svg')
+                       event.url.pathname.startsWith('/safari-pinned-tab.svg') ||
+                       event.url.pathname === '/service-worker.js'
 
   // Allow sign-out requests to proceed
   if (isSignOutRoute && event.request.method === 'POST') {
@@ -117,6 +120,11 @@ const authGuard: Handle = async ({ event, resolve }) => {
 
   // Allow access to static assets
   if (isStaticAsset) {
+    return resolve(event)
+  }
+
+  // The daily reminder job authenticates with its own cron secret.
+  if (isCronPushRoute) {
     return resolve(event)
   }
 
@@ -131,13 +139,15 @@ const authGuard: Handle = async ({ event, resolve }) => {
         }
       })
     }
-    // Redirect to auth page for regular routes
-    throw redirect(303, '/auth')
+    // Preserve the original destination so a notification tap still lands
+    // on the filtered transactions view after login.
+    const redirectTo = `${event.url.pathname}${event.url.search}`
+    throw redirect(303, `/auth?redirectTo=${encodeURIComponent(redirectTo)}`)
   }
 
   // Redirect authenticated users away from auth page, but allow confirmation
   if (event.locals.session && isAuthRoute && !event.url.pathname.includes('/auth/confirm')) {
-    throw redirect(303, '/')
+    throw redirect(303, safeRedirectPath(event.url.searchParams.get('redirectTo')))
   }
 
   return resolve(event)

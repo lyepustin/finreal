@@ -18,16 +18,22 @@ export const GET: RequestHandler = async ({ locals: { supabase }, url }) => {
             const categoryIds = url.searchParams.getAll('categories[]').map(id => parseInt(id));
             const isNegative = url.searchParams.get('isNegative') === 'true';
             const searchTerm = url.searchParams.get('searchTerm') || null;
+            const bankIds = url.searchParams.getAll('banks[]').map(id => parseInt(id)).filter(id => !isNaN(id));
 
-            // Query the database for totals using Supabase rpc call
-            const { data, error } = await supabase.rpc<TotalsResult[]>('get_transactions_totals', {
+            const rpcArgs: Record<string, unknown> = {
                 date_from: dateFrom ? dateFrom : null,
                 date_to: dateTo ? dateTo : null,
                 type_filter: typeValue,
                 category_ids: categoryIds.length > 0 ? categoryIds : null,
                 is_negative: isNegative,
                 search_term: searchTerm
-            });
+            };
+            if (bankIds.length > 0) {
+                rpcArgs.bank_ids = bankIds;
+            }
+
+            // Query the database for totals using Supabase rpc call
+            const { data, error } = await supabase.rpc<TotalsResult[]>('get_transactions_totals', rpcArgs);
 
             if (error) {
                 console.error('Error in get_transactions_totals:', error);

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Finreal uncategorized reminder every day at 14:00 Europe/Madrid
+
+[Timer]
+OnCalendar=*-*-* 14:00:00 Europe/Madrid
+Persistent=true
+Unit=finreal-uncategorized-reminder.service
+
+[Install]
+WantedBy=timers.target

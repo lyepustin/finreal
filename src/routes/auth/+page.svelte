@@ -1,8 +1,10 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import type { ActionData } from './$types';
+  import { page } from '$app/stores';
   
   const { form } = $props<{ form: ActionData }>();
+  const redirectTo = $derived($page.url.searchParams.get('redirectTo') ?? '');
   
   let isSignUp = $state(false);
   
@@ -69,6 +71,9 @@
       <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-4 lg:p-6 border border-gray-200 dark:border-gray-700">
         <!-- Form -->
         <form method="POST" action={isSignUp ? "?/signup" : "?/login"} use:enhance>
+          {#if redirectTo}
+            <input type="hidden" name="redirectTo" value={redirectTo} />
+          {/if}
           {#if form?.error}
             <div class="bg-red-50 border border-red-200 text-sm text-red-600 rounded-xl p-3 mb-4 dark:bg-red-800/10 dark:border-red-900/30 dark:text-red-500" role="alert">
               <div class="flex items-center gap-2">

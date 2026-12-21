@@ -1,10 +1,23 @@
+-- Desired function definitions after the bank-filter cutover.
+-- Do not run this file in production. Use:
+--   add_bank_filter_1_create.sql
+--   add_bank_filter_2_cutover.sql
+
+DROP FUNCTION IF EXISTS get_filtered_transactions(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT, TEXT, INTEGER, INTEGER, TEXT);
+DROP FUNCTION IF EXISTS get_filtered_transactions(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT, TEXT, INTEGER, INTEGER, TEXT, INTEGER[]);
+DROP FUNCTION IF EXISTS get_filtered_transactions_data(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT, TEXT, INTEGER, INTEGER, TEXT);
+DROP FUNCTION IF EXISTS get_filtered_transactions_data(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT, TEXT, INTEGER, INTEGER, TEXT, INTEGER[]);
+DROP FUNCTION IF EXISTS get_filtered_transactions_count(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT);
+DROP FUNCTION IF EXISTS get_filtered_transactions_count(DATE, DATE, TEXT, INTEGER[], BOOLEAN, TEXT, INTEGER[]);
+
 CREATE OR REPLACE FUNCTION get_filtered_transactions_count(
     date_from DATE DEFAULT NULL,
     date_to DATE DEFAULT NULL,
     type_filter TEXT DEFAULT 'all',
     category_ids INTEGER[] DEFAULT NULL,
     is_negative BOOLEAN DEFAULT FALSE,
-    search_term TEXT DEFAULT NULL
+    search_term TEXT DEFAULT NULL,
+    bank_ids INTEGER[] DEFAULT NULL
 )
 RETURNS BIGINT AS $$
 DECLARE
@@ -15,6 +28,7 @@ BEGIN
     INTO count_result
     FROM transactions t
     INNER JOIN transaction_categories tc ON tc.transaction_id = t.id
+    INNER JOIN accounts a ON a.id = t.account_id
     WHERE 
         (date_from IS NULL OR t.operation_date >= date_from) AND
         (date_to IS NULL OR t.operation_date <= date_to) AND
@@ -33,7 +47,8 @@ BEGIN
             search_term IS NULL OR
             LOWER(t.description) ILIKE LOWER('%' || search_term || '%') OR
             LOWER(COALESCE(t.user_description, '')) ILIKE LOWER('%' || search_term || '%')
-        );
+        ) AND
+        (bank_ids IS NULL OR a.bank_id = ANY(bank_ids));
     
     RETURN count_result;
 END;
@@ -50,7 +65,8 @@ CREATE OR REPLACE FUNCTION get_filtered_transactions_data(
     sort_direction TEXT DEFAULT 'desc',
     page_number INTEGER DEFAULT 1,
     page_size INTEGER DEFAULT 30,
-    search_term TEXT DEFAULT NULL
+    search_term TEXT DEFAULT NULL,
+    bank_ids INTEGER[] DEFAULT NULL
 )
 RETURNS JSONB AS $$
 DECLARE
@@ -69,6 +85,7 @@ BEGIN
             SUM(tc.amount) as total_amount
         FROM transactions t
         INNER JOIN transaction_categories tc ON tc.transaction_id = t.id
+        INNER JOIN accounts a ON a.id = t.account_id
         WHERE 
             (date_from IS NULL OR t.operation_date >= date_from) AND
             (date_to IS NULL OR t.operation_date <= date_to) AND
@@ -87,7 +104,8 @@ BEGIN
                 search_term IS NULL OR
                 LOWER(t.description) ILIKE LOWER('%' || search_term || '%') OR
                 LOWER(COALESCE(t.user_description, '')) ILIKE LOWER('%' || search_term || '%')
-            )
+            ) AND
+            (bank_ids IS NULL OR a.bank_id = ANY(bank_ids))
         GROUP BY t.id, t.operation_date, display_description
     ),
     sorted_transactions AS (
@@ -177,7 +195,8 @@ CREATE OR REPLACE FUNCTION get_filtered_transactions(
     sort_direction TEXT DEFAULT 'desc',
     page_number INTEGER DEFAULT 1,
     page_size INTEGER DEFAULT 30,
-    search_term TEXT DEFAULT NULL
+    search_term TEXT DEFAULT NULL,
+    bank_ids INTEGER[] DEFAULT NULL
 )
 RETURNS TABLE (
     total_count BIGINT,
@@ -190,14 +209,14 @@ BEGIN
     -- Get count
     count_val := get_filtered_transactions_count(
         date_from, date_to, type_filter, category_ids, 
-        is_negative, search_term
+        is_negative, search_term, bank_ids
     );
     
     -- Get data
     trans_data := get_filtered_transactions_data(
         date_from, date_to, type_filter, category_ids, 
         is_negative, sort_column, sort_direction,
-        page_number, page_size, search_term
+        page_number, page_size, search_term, bank_ids
     );
     
     RETURN QUERY SELECT count_val, trans_data;

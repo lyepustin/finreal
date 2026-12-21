@@ -18,9 +18,9 @@ export const GET: RequestHandler = async ({ locals: { supabase }, url }) => {
             // Get category IDs if present
             const categoryIds = url.searchParams.getAll('categories.selected[]').map(id => parseInt(id));
             const isNegative = url.searchParams.get('categories.isNegative') === 'true';
+            const bankIds = url.searchParams.getAll('banks[]').map(id => parseInt(id)).filter(id => !isNaN(id));
 
-            // Query the database using the RPC function
-            const { data, error } = await supabase.rpc('get_filtered_transactions', {
+            const rpcArgs: Record<string, unknown> = {
                 date_from: dateFrom || null,
                 date_to: dateTo || null,
                 type_filter: typeValue,
@@ -31,7 +31,13 @@ export const GET: RequestHandler = async ({ locals: { supabase }, url }) => {
                 page_number: page,
                 page_size: pageSize,
                 search_term: searchTerm || null
-            });
+            };
+            if (bankIds.length > 0) {
+                rpcArgs.bank_ids = bankIds;
+            }
+
+            // Query the database using the RPC function
+            const { data, error } = await supabase.rpc('get_filtered_transactions', rpcArgs);
 
             if (error) {
                 console.error('Supabase RPC error:', error);

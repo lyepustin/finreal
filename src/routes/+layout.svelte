@@ -4,6 +4,7 @@
 	import { page } from '$app/stores'
 	import '../app.css'; // Make sure Tailwind CSS is imported
 	import SignOutPopup from '$lib/components/SignOutPopup.svelte';
+	import PushReminderBanner from '$lib/components/PushReminderBanner.svelte';
 	import { signOut } from '$lib/utils/auth';
   
 	let { data, children } = $props()
@@ -187,6 +188,9 @@
 
 <!-- Main content with bottom padding for mobile -->
 <main class="container mx-auto px-4 py-2 sm:py-8 mb-16 sm:mb-8">
+  {#if session && $page.url.pathname === '/'}
+    <PushReminderBanner />
+  {/if}
   {@render children()}
 </main>
 
