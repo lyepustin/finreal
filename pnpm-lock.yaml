@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@cursor/sdk':
+        specifier: ^1.5.7
+        version: 1.5.7(zod@3.25.76)
       '@supabase/auth-helpers-sveltekit':
         specifier: ^0.13.0
         version: 0.13.0(@supabase/supabase-js@2.48.1)(@sveltejs/kit@2.17.1(@sveltejs/vite-plugin-svelte@4.0.4(svelte@5.19.10)(vite@5.4.14(@types/node@22.13.1)(lightningcss@1.29.1)))(svelte@5.19.10)(vite@5.4.14(@types/node@22.13.1)(lightningcss@1.29.1)))
@@ -44,6 +47,9 @@ importers:
       preline:
         specifier: ^2.7.0
         version: 2.7.0
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
     devDependencies:
       '@eslint/compat':
         specifier: ^1.2.5
@@ -139,6 +145,42 @@ packages:
   '@ampproject/remapping@2.3.0':
     resolution: {integrity: sha512-30iZtAPgz+LTIYoeivqYo853f02jBYSd5uGnGpkFV0M3xOt9aN73erkgYAmZU43x4VfqcnLxW9Kpg3R5LC4YYw==}
     engines: {node: '>=6.0.0'}
+
+  '@cursor/sdk-darwin-arm64@1.5.7':
+    resolution: {integrity: sha512-VWHBYFwPBOHf8Ny9qfmHmi9BPh9gvSzEP48N/NRGux2ISZp5TI9oWJqNcqyTht83CbtdBXFtaw+BDidaPKNZGQ==}
+    cpu: [arm64]
+    os: [darwin]
+    hasBin: true
+
+  '@cursor/sdk-darwin-x64@1.5.7':
+    resolution: {integrity: sha512-EuRAesebpaxEsANyPunc5f6iO9W79kFnzj0mYblq8QEo1bSo8vuU4S0BDq+U2SUUMyw7GnfmITCLVxv1hAddNA==}
+    cpu: [x64]
+    os: [darwin]
+    hasBin: true
+
+  '@cursor/sdk-linux-arm64@1.5.7':
+    resolution: {integrity: sha512-bAzCnxkQMgR/ZfSSNWv76rW0pULVJhRKEPoeKFk/6fzeNp8fHvY/sF02LVgu08G7+ZEZVlmCM3xHaiB8RNBt2g==}
+    cpu: [arm64]
+    os: [linux]
+    hasBin: true
+
+  '@cursor/sdk-linux-x64@1.5.7':
+    resolution: {integrity: sha512-nYaeevEQwwfbZpgCWm59McOnS8ZD/Zt/NEtIC68EPjd8GU6zAew+65iVYnrynh6SEH8FbpTsLtOOWsNzJfTCvA==}
+    cpu: [x64]
+    os: [linux]
+    hasBin: true
+
+  '@cursor/sdk-win32-x64@1.5.7':
+    resolution: {integrity: sha512-jgSlwkPwFEaxl+JKkyjJLv1ISy6brfhVjz2xFWXpiAjRjdOXLseGFm769GxZViPYXxsgCJ80BOOiXnifWUoj0w==}
+    cpu: [x64]
+    os: [win32]
+    hasBin: true
+
+  '@cursor/sdk@1.5.7':
+    resolution: {integrity: sha512-940JqquS1INIbL2bAKiUQqm9pElP2KQxfHKOL5jZD5yHXNHqtc9HO1cJ0+xlpdn3fT9BxzKEHbyr3uCwz/iwVg==}
+    engines: {node: '>=22.13'}
+    peerDependencies:
+      zod: ^3.25.0 || ^4.0.0
 
   '@dagrejs/dagre@1.1.4':
     resolution: {integrity: sha512-QUTc54Cg/wvmlEUxB+uvoPVKFazM1H18kVHBQNmK2NbrDR5ihOCR6CXLnDSZzMcSQKJtabPUWridBOlJM3WkDg==}
@@ -558,6 +600,12 @@ packages:
     resolution: {integrity: sha512-0PVwmgzZ8+TZ9oGBmdZoQVXflbvuwzN/HRclujpl4N/q3i+y0lqLw8n1bXA8ru3sApDjlmONaNAuYr38y1Kr9w==}
     cpu: [x64]
     os: [win32]
+
+  '@statsig/client-core@3.31.0':
+    resolution: {integrity: sha512-SuxQD6TmVszPG7FoMKwTk/uyBuVFk7XnxI3T/E0uyb7PL7GNjONtfsoh+NqBBVUJVse0CUeSFfgJPoZy1ZOslQ==}
+
+  '@statsig/js-client@3.31.0':
+    resolution: {integrity: sha512-LFa5E0LjT6sTfZv3sNGoyRLSZ1078+agdgOA+Vm1ecjG+KbSOfBLTW7hMwimrJ29slRwbYDzbtKaPJo/R37N2g==}
 
   '@supabase/auth-helpers-shared@0.7.0':
     resolution: {integrity: sha512-FBFf2ei2R7QC+B/5wWkthMha8Ca2bWHAndN+syfuEUUfufv4mLcAgBCcgNg5nJR8L0gZfyuaxgubtOc9aW3Cpg==}
@@ -2040,8 +2088,8 @@ packages:
   zimmerframe@1.1.2:
     resolution: {integrity: sha512-rAbqEGa8ovJy4pyBxZM70hg4pE6gDgaQ0Sl9M3enG3I0d6H4XSAM3GeNGLKnsBpuijUow064sf7ww1nutC5/3w==}
 
-  zod@3.24.2:
-    resolution: {integrity: sha512-lY7CDW43ECgW9u1TcT3IoXHflywfVqDYze4waEz812jR/bZ8FHDsl7pFQoSZTz5N+2NqRXs8GBwnAwo3ZNxqhQ==}
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
 snapshots:
 
@@ -2051,6 +2099,32 @@ snapshots:
     dependencies:
       '@jridgewell/gen-mapping': 0.3.8
       '@jridgewell/trace-mapping': 0.3.25
+
+  '@cursor/sdk-darwin-arm64@1.5.7':
+    optional: true
+
+  '@cursor/sdk-darwin-x64@1.5.7':
+    optional: true
+
+  '@cursor/sdk-linux-arm64@1.5.7':
+    optional: true
+
+  '@cursor/sdk-linux-x64@1.5.7':
+    optional: true
+
+  '@cursor/sdk-win32-x64@1.5.7':
+    optional: true
+
+  '@cursor/sdk@1.5.7(zod@3.25.76)':
+    dependencies:
+      '@statsig/js-client': 3.31.0
+      zod: 3.25.76
+    optionalDependencies:
+      '@cursor/sdk-darwin-arm64': 1.5.7
+      '@cursor/sdk-darwin-x64': 1.5.7
+      '@cursor/sdk-linux-arm64': 1.5.7
+      '@cursor/sdk-linux-x64': 1.5.7
+      '@cursor/sdk-win32-x64': 1.5.7
 
   '@dagrejs/dagre@1.1.4':
     dependencies:
@@ -2249,7 +2323,7 @@ snapshots:
       date-fns: 4.1.0
       immer: 10.1.1
       lodash-es: 4.17.21
-      zod: 3.24.2
+      zod: 3.25.76
 
   '@layerstack/tailwind@0.0.12':
     dependencies:
@@ -2391,6 +2465,12 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.34.6':
     optional: true
+
+  '@statsig/client-core@3.31.0': {}
+
+  '@statsig/js-client@3.31.0':
+    dependencies:
+      '@statsig/client-core': 3.31.0
 
   '@supabase/auth-helpers-shared@0.7.0(@supabase/supabase-js@2.48.1)':
     dependencies:
@@ -3833,4 +3913,4 @@ snapshots:
 
   zimmerframe@1.1.2: {}
 
-  zod@3.24.2: {}
+  zod@3.25.76: {}

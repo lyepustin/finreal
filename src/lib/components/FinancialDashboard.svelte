@@ -35,6 +35,14 @@
         }>;
     };
 
+    let {
+        initialChartData = [],
+        initialError = null
+    }: {
+        initialChartData?: ChartDataPoint[];
+        initialError?: string | null;
+    } = $props();
+
     // State variables
     let chartInstance: Chart | null = null;
     let chartContainer = $state<HTMLDivElement | undefined>(undefined);
@@ -50,9 +58,9 @@
         categories: []
     });
     let isDropdownOpen = $state(false);
-    let isLoading = $state(true);
-    let chartData = $state<ChartDataPoint[]>([]);
-    let error = $state('');
+    let isLoading = $state(initialChartData.length === 0 && !initialError);
+    let chartData = $state<ChartDataPoint[]>(initialChartData);
+    let error = $state(initialError ?? '');
     let dateRange = $state({
         from: '',
         to: ''
@@ -119,32 +127,7 @@
                 throw new Error(data.error);
             }
             
-            // Update state with fetched data
-            chartData = data.chartData || [];
-            
-            // Ensure we have exactly 5 data points for months
-            if (selectedPeriod === 'month' && chartData.length < 5) {
-                const lastDate = chartData.length > 0 ? new Date(chartData[chartData.length - 1].period) : new Date();
-                while (chartData.length < 5) {
-                    lastDate.setMonth(lastDate.getMonth() - 1);
-                    chartData.unshift({
-                        period: lastDate.toISOString().split('T')[0],
-                        income: 0,
-                        expenses: 0,
-                        net: 0,
-                        categories: []
-                    });
-                }
-            }
-            
-            // Find the rightmost non-empty bar
-            selectedBarIndex = findLastNonEmptyBarIndex(chartData);
-            selectedBarData = chartData[selectedBarIndex];
-            
-            // Update chart
-            setTimeout(() => {
-                updateChart();
-            }, 0);
+            applyChartPayload(data.chartData || []);
         } catch (err) {
             console.error('Error fetching financial data:', err);
             error = err.message || 'Failed to load financial data';
@@ -460,10 +443,44 @@
         goto(`/transactions?${params.toString()}`);
     }
 
+    function applyChartPayload(data: ChartDataPoint[]) {
+        chartData = data || [];
+
+        if (selectedPeriod === 'month' && chartData.length < 5) {
+            const lastDate = chartData.length > 0 ? new Date(chartData[chartData.length - 1].period) : new Date();
+            while (chartData.length < 5) {
+                lastDate.setMonth(lastDate.getMonth() - 1);
+                chartData.unshift({
+                    period: lastDate.toISOString().split('T')[0],
+                    income: 0,
+                    expenses: 0,
+                    net: 0,
+                    categories: []
+                });
+            }
+        }
+
+        selectedBarIndex = findLastNonEmptyBarIndex(chartData);
+        selectedBarData = chartData[selectedBarIndex];
+        setTimeout(() => {
+            updateChart();
+        }, 0);
+    }
+
     onMount(() => {
         window.addEventListener('resize', handleResize);
         window.addEventListener('click', handleClickOutside);
-        fetchData(); // Fetch data on component mount
+
+        if (initialChartData.length > 0 || initialError) {
+            if (initialChartData.length > 0) {
+                applyChartPayload(initialChartData);
+            }
+            isLoading = false;
+            error = initialError ?? '';
+        } else {
+            fetchData();
+        }
+
         return () => {
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('click', handleClickOutside);

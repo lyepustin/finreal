@@ -83,19 +83,21 @@ The application follows a layered architecture:
 ## Development
 
 ### Prerequisites
-- Node.js
-- npm/pnpm
+- Node.js >= 22.13
+- pnpm
 - Supabase account
+- Cursor API key (Dashboard → Integrations)
 
 ### Setup
 1. Clone the repository
-2. Install dependencies: `npm install`
+2. Install dependencies: `pnpm install`
 3. Set up environment variables:
    ```env
    PUBLIC_SUPABASE_URL=your_supabase_url
    PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   CURSOR_API_KEY=your_cursor_api_key
    ```
-4. Run development server: `npm run dev`
+4. Run development server: `pnpm run dev`
 
 ### Building
 ```bash

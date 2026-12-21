@@ -12,7 +12,9 @@ const config = {
 		// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
 		// See https://svelte.dev/docs/kit/adapters for more information about adapters.
 		adapter: adapter({
-			out: 'build'
+			out: 'build',
+			// gzip/brotli of assets OOM this 1GB box during vite build
+			precompress: false
 		}),
 		csrf: {
 			checkOrigin: false

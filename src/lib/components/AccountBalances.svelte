@@ -10,19 +10,27 @@
         };
     };
 
-    let banks = $state<Bank[]>([]);
-    let totalBalance = $state(0);
-    let loading = $state(true);
-    let error = $state<string | null>(null);
+    let {
+        initialBanks = [],
+        initialTotalBalance = 0,
+        initialError = null
+    }: {
+        initialBanks?: Bank[];
+        initialTotalBalance?: number;
+        initialError?: string | null;
+    } = $props();
 
-    // Fetch initial bank data and then balances
+    let banks = $state<Bank[]>(initialBanks);
+    let totalBalance = $state(initialTotalBalance);
+    let loading = $state(initialBanks.length === 0 && !initialError);
+    let error = $state<string | null>(initialError);
+
+    // Fallback fetch only when the page did not provide data
     async function fetchBankData() {
         try {
-            // Fetch all bank data from the server endpoint
             const response = await fetch('/api/bank-balances');
             
             if (response.status === 401) {
-                // Handle unauthorized - redirect to auth page
                 window.location.href = '/auth';
                 return;
             }
@@ -32,6 +40,7 @@
             const data = await response.json();
             banks = data.banks;
             totalBalance = data.totalBalance;
+            error = null;
         } catch (err) {
             console.error('Error fetching data:', err);
             error = 'Failed to load bank data';
@@ -41,6 +50,13 @@
     }
 
     $effect(() => {
+        if (initialBanks.length > 0 || initialError) {
+            banks = initialBanks;
+            totalBalance = initialTotalBalance;
+            error = initialError;
+            loading = false;
+            return;
+        }
         fetchBankData();
     });
 

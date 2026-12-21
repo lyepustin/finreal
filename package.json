@@ -4,11 +4,12 @@
 	"version": "0.0.1",
 	"type": "module",
 	"engines": {
-		"node": ">=18.0.0"
+		"node": ">=22.13.0"
 	},
 	"scripts": {
 		"dev": "vite dev --host 0.0.0.0",
-		"build": "vite build",
+		"build": "NODE_OPTIONS='--max-old-space-size=512' UV_THREADPOOL_SIZE=1 vite build",
+		"deploy": "bash scripts/deploy.sh",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -53,6 +54,7 @@
 		]
 	},
 	"dependencies": {
+		"@cursor/sdk": "^1.5.7",
 		"@supabase/auth-helpers-sveltekit": "^0.13.0",
 		"@supabase/ssr": "^0.5.2",
 		"@supabase/supabase-js": "^2.48.1",
@@ -64,6 +66,7 @@
 		"layercake": "^8.4.2",
 		"layerchart": "^0.99.2",
 		"lodash": "^4.17.21",
-		"preline": "^2.7.0"
+		"preline": "^2.7.0",
+		"zod": "^3.25.0"
 	}
 }

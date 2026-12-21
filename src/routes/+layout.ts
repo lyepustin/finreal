@@ -30,16 +30,13 @@ export const load: LayoutLoad = async ({ data, depends, fetch }) => {
    * It's fine to use `getSession` here, because on the client, `getSession` is
    * safe, and on the server, it reads `session` from the `LayoutData`, which
    * safely checked the session using `safeGetSession`.
+   *
+   * Avoid `getUser()` here: it is a network round-trip to Supabase Auth on every
+   * layout load and was a major contributor to slow first paint.
    */
   const {
     data: { session },
   } = await supabase.auth.getSession()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  return { session, supabase, user }
+  return { session, supabase, user: session?.user ?? null }
 }
-
-export const ssr = false

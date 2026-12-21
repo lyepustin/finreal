@@ -1,8 +1,16 @@
 import { createServerClient } from '@supabase/ssr'
-import { type Handle, redirect } from '@sveltejs/kit'
+import { type Cookies, type Handle, redirect } from '@sveltejs/kit'
 import { sequence } from '@sveltejs/kit/hooks'
 
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public'
+
+function clearSupabaseCookies(cookies: Cookies) {
+  cookies.getAll().forEach((cookie) => {
+    if (cookie.name.startsWith('sb-')) {
+      cookies.delete(cookie.name, { path: '/' })
+    }
+  })
+}
 
 const supabase: Handle = async ({ event, resolve }) => {
   /**
@@ -20,10 +28,17 @@ const supabase: Handle = async ({ event, resolve }) => {
        */
       setAll: (cookiesToSet) => {
         cookiesToSet.forEach(({ name, value, options }) => {
-          event.cookies.set(name, value, { 
-            ...options, 
+          // Deleting is represented as empty value; keep deletes reliable.
+          if (!value) {
+            event.cookies.delete(name, { path: '/' })
+            return
+          }
+          event.cookies.set(name, value, {
+            ...options,
             path: '/',
-            secure: process.env.NODE_ENV === 'production' // Only require secure in production
+            // Always secure behind HTTPS reverse proxy in production.
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: options.sameSite ?? 'lax',
           })
         })
       },
@@ -42,12 +57,7 @@ const supabase: Handle = async ({ event, resolve }) => {
 
     // If we're signing out, clear all auth cookies
     if (event.url.pathname === '/auth/signout' && event.request.method === 'POST') {
-      const cookies = event.cookies.getAll()
-      cookies.forEach(cookie => {
-        if (cookie.name.startsWith('sb-')) {
-          event.cookies.delete(cookie.name, { path: '/' })
-        }
-      })
+      clearSupabaseCookies(event.cookies)
       return { session: null, user: null }
     }
 
@@ -60,7 +70,10 @@ const supabase: Handle = async ({ event, resolve }) => {
       error,
     } = await event.locals.supabase.auth.getUser()
     if (error) {
-      // JWT validation has failed
+      // Expired/invalid refresh tokens leave stale sb-* cookies that keep
+      // growing Set-Cookie headers on subsequent requests. Clear them so the
+      // next navigation is a clean redirect to /auth instead of a 502.
+      clearSupabaseCookies(event.cookies)
       return { session: null, user: null }
     }
 
@@ -75,6 +88,10 @@ const supabase: Handle = async ({ event, resolve }) => {
        */
       return name === 'content-range' || name === 'x-supabase-api-version'
     },
+    // Avoid dozens of modulepreload Link headers. Combined with Supabase
+    // Set-Cookie on token refresh they previously overflowed nginx's default
+    // proxy header buffer and caused intermittent 502s after idle sessions.
+    preload: ({ type }) => type === 'css',
   })
 }
 

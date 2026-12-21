@@ -1,24 +1,23 @@
 <script lang="ts">
-  // Import the FinancialDashboard component
   import FinancialDashboard from '$lib/components/FinancialDashboard.svelte';
   import AccountBalances from '$lib/components/AccountBalances.svelte';
 
-  // Format currency
-  function formatEuro(value: number): string {
-      const roundedValue = Math.round(value);
-      const formattedValue = roundedValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-      return `${formattedValue}€`;
-  }
+  let { data } = $props();
 </script>
 
 <!-- Account Balances Section -->
 <div>
-  <AccountBalances />
+  <AccountBalances
+    initialBanks={data.home.banks}
+    initialTotalBalance={data.home.totalBalance}
+    initialError={data.home.bankError}
+  />
 </div>
 
 <!-- Financial Dashboard Section -->
 <div class="mt-1">
-  <FinancialDashboard />
+  <FinancialDashboard
+    initialChartData={data.home.chartData}
+    initialError={data.home.financialError}
+  />
 </div>
-
-

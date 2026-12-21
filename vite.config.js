@@ -3,6 +3,16 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [sveltekit()],
+  build: {
+    sourcemap: false,
+    reportCompressedSize: false,
+    // Skip minify on this 1GB box — transform already peaks ~380MB
+    minify: false,
+    cssMinify: false,
+    rollupOptions: {
+      maxParallelFileOps: 1
+    }
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,

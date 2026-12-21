@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { predictTransactionCategory } from '$lib/services/openai';
+import { predictTransactionCategory } from '$lib/services/cursor';
 import type { Category } from '$lib/types';
 
 export const POST: RequestHandler = async ({ request, locals: { supabase } }) => {
@@ -48,7 +48,6 @@ export const POST: RequestHandler = async ({ request, locals: { supabase } }) =>
         // Format categories properly
         const categories = categoriesData as Category[];
         
-        // Call the OpenAI service to predict the category
         const prediction = await predictTransactionCategory(
             transactionDescription,
             categories

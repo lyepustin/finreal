@@ -225,7 +225,6 @@
             
             const description = selectedDescription || transaction.description;
             
-            // Call OpenAI API for prediction
             const response = await fetch('/api/transactions/predict-category', {
                 method: 'POST',
                 headers: {
